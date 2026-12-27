@@ -1,7 +1,7 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
 import { formatPrix } from "./outils.ts";
-import { ajouterAuPanier, nombreArticles, retirerDuPanier, totalPanier } from "./panier.ts";
+import { ajouterAuPanier, nombreArticles, quantiteDans, retirerDuPanier, totalPanier } from "./panier.ts";
 import type { LignePanier, Produit } from "./types.ts";
 
 // 1. Récupérer les éléments de la page. querySelector peut renvoyer null : on vérifie une fois pour toutes.
@@ -39,18 +39,27 @@ function creerCarte(produit: Produit): HTMLElement {
 
   const bouton = document.createElement("button");
   bouton.type = "button";
+    const reste = produit.stock - quantiteDans(panier, produit.id);
+  const info = document.createElement("p");
+
   if (produit.stock === 0) {
+    info.textContent = "Rupture de stock";
     bouton.textContent = "Épuisé";
     bouton.disabled = true;
+   } else if (reste === 0) {
+    info.textContent = "Tout le stock est dans votre panier";
+    bouton.textContent = "Stock atteint";
+    bouton.disabled = true;
   } else {
+    info.textContent = reste <= 3 ? `Plus que ${reste} disponible(s)` : `En stock : ${reste}`;
     bouton.textContent = "Ajouter au panier";
     bouton.addEventListener("click", () => {
       panier = ajouterAuPanier(panier, produit);
       afficherPanier();
     });
   }
-
-  carte.append(titre, prix, bouton);
+  
+  carte.append(titre, prix, info, bouton);
   return carte;
 }
 
@@ -96,6 +105,7 @@ function afficherPanier(): void {
   compteur.textContent = String(nombreArticles(panier));
    messageVide.hidden = panier.length > 0;     // caché s'il y a des articles
   boutonVider.disabled = panier.length === 0; // grisé si le panier est vide
+    afficherCatalogue();
 }
 
 // 5. Les filtres : on réaffiche le catalogue à chaque saisie ou changement de catégorie
@@ -108,5 +118,4 @@ boutonVider.addEventListener("click", () => {
     afficherPanier();
   }
 });
-afficherCatalogue();
 afficherPanier();
